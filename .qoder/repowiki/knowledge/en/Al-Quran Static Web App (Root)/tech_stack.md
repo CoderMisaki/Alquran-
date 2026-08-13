@@ -1,0 +1,1 @@
+Node.js with the built-in `node:test` runner for the test suite; Vercel as the hosting platform configured via `vercel.json`; Python scripts used alongside Node.js tests for swipe-gesture validation.

@@ -2,10 +2,19 @@
   "name": "alquran-static-web",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
-    "test": "node --test",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "test": "node --test tests/*.test.ts",
     "security:audit": "npm audit --audit-level=critical",
     "security:deps": "npm audit --production --audit-level=high",
-    "vercel-build": "npm run test && npm run security:audit && npm run security:deps"
+    "vercel-build": "npm run test && npm run security:audit && npm run security:deps && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.1"
   }
 }

@@ -1,0 +1,39 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: en-US
+branch: main
+nodes_managed: true
+exported_at: "2026-08-13T03:29:31Z"
+modules:
+    "":
+        dir_name: Al-Quran Static Web App (Root)
+        title: Al-Quran Static Web App (Root)
+        scope:
+            - PR_DESCRIPTION.md
+            - SECURITY_DEPLOYMENT.md
+            - .gitignore
+            - .vercelignore
+            - package.json
+            - package-lock.json
+            - vercel.json
+            - 404.html
+            - index.html
+            - README.md
+            - pr_body.txt
+            - screenshot.png
+            - screenshot.py
+            - test_swipe.py
+        source_files: []
+        children:
+            - tests
+        depends_on: []
+        related_to: []
+    tests:
+        dir_name: Node.js Test Suite for Quran App
+        title: Node.js Test Suite for Quran App
+        scope:
+            - tests/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

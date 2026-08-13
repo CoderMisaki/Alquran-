@@ -1,0 +1,21 @@
+schema_version: 1
+module_path: ""
+title: Al-Quran Static Web App (Root)
+scope:
+    - PR_DESCRIPTION.md
+    - SECURITY_DEPLOYMENT.md
+    - .gitignore
+    - .vercelignore
+    - package.json
+    - package-lock.json
+    - vercel.json
+    - 404.html
+    - index.html
+    - README.md
+    - pr_body.txt
+    - screenshot.png
+    - screenshot.py
+    - test_swipe.py
+source_files: []
+depends_on: []
+related_to: []
