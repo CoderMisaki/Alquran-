@@ -67,8 +67,7 @@ export function showLoader(visible: boolean): void {
   qs('loader')?.classList.toggle('hidden', !visible);
 }
 
-export function showListView(onLeaveDetail: () => void): void {
-  onLeaveDetail();
+export function showListView(): void {
   showLoader(false);
   qs('view-list')?.classList.remove('hidden');
   qs('view-detail')?.classList.add('hidden');
