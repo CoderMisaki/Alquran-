@@ -1564,74 +1564,29 @@ body.in-surah-detail .search-container {
     display: none !important;
 }
 
-/* Keep back button pinned while scrolling in detail view on mobile/tablet */
-@media (max-width: 1023px) {
-    body.in-surah-detail .sticky-back-wrapper {
-        position: fixed;
-        top: 84px;
-        left: 5%;
-        right: 5%;
-        z-index: 130;
-    }
+/* === Back button: pinned below the header while reading (single source of truth) === */
+/* The header scrolls away in reading mode so the back button can pin to the top
+   without ever being covered, at every screen size. */
+body.in-surah-detail header {
+    position: static;
 }
 
-/* === Back button reliability + responsive detail toolbar === */
 body.in-surah-detail .sticky-back-wrapper {
-    display: block !important;
-    position: fixed !important;
-    top: clamp(78px, 10vh, 112px);
-    left: max(12px, env(safe-area-inset-left));
-    right: auto;
-    width: auto;
-    z-index: 999;
+    position: sticky;
+    top: 10px;
+    height: auto;
+    z-index: 130;
     pointer-events: none;
+    margin-bottom: 0.75rem;
 }
 
 body.in-surah-detail .back-btn-ui {
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
+    display: inline-flex;
     pointer-events: auto;
-    max-width: calc(100vw - 24px);
-}
-
-body.in-surah-detail .detail-tools-row {
-    margin-top: 0.35rem;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-@media (max-width: 1023px) {
-    body.in-surah-detail .sticky-back-wrapper {
-        position: fixed !important;
-        top: 84px;
-        left: 16px;
-        right: auto;
-        height: auto;
-        pointer-events: none;
-        z-index: 9999;
-    }
-
-    body.in-surah-detail .back-btn-ui {
-        display: inline-flex !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto;
-    }
-
-    body.in-surah-detail .back-main-btn {
-        min-height: 36px;
-    }
-
-    body.in-surah-detail #view-detail {
-        padding-top: 1rem;
-    }
 }
 
 @media (min-width: 1024px) {
     body.in-surah-detail .sticky-back-wrapper {
-        top: 96px;
         left: max(22px, env(safe-area-inset-left));
     }
 
@@ -1639,3 +1594,4 @@ body.in-surah-detail .detail-tools-row {
         padding-top: 2.4rem;
     }
 }
+

@@ -10,5 +10,5 @@ test-results
 .jules
 *.log
 tests
-*.test.js
-test-setup.js
+*.test.ts
+test-setup.ts
