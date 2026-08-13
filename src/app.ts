@@ -43,7 +43,7 @@ import {
   toggleBackButtonCollapse,
   updateNavButtonsVisibility
 } from './ui.ts';
-import { debounce, HAS_WINDOW, parseBoundedInt, qs, validJuz, validSurahNumber } from './utils.ts';
+import { debounce, HAS_DOM, HAS_WINDOW, parseBoundedInt, qs, validJuz, validSurahNumber } from './utils.ts';
 import type { FallbackSurahFile, JuzSurahRecord, NormalizedAyah, SurahListItem } from './types.ts';
 
 /* ---------------------------------- last read ---------------------------------- */
@@ -58,15 +58,24 @@ export function updateLastReadFromAyah(ayahNumber: unknown, juzNumber: unknown =
   else safeRemoveStorage(STORAGE_KEYS.lastReadJuz);
 }
 
-/** Remembers the ayah nearest to 35% of the viewport height as last read. */
+/**
+ * Remembers the ayah nearest to the middle of the viewport as last read.
+ * Only runs while the surah detail view is actually visible: when the list
+ * view is shown the detail is display:none, so every ayah rect is 0,0 and
+ * the first item would otherwise be picked and overwrite the real position.
+ */
 export function saveVisibleAyahAsLastRead(): void {
+  if (!HAS_DOM) return;
+  const body = document.body;
+  if (!body || !body.classList.contains('in-surah-detail')) return;
   const items = Array.from(document.querySelectorAll('.ayah-item')) as HTMLElement[];
   if (!items.length) return;
-  const viewportMid = window.innerHeight * 0.35;
+  const viewportMid = window.innerHeight * 0.5;
   let chosen: HTMLElement | null = null;
   let minDist = Number.POSITIVE_INFINITY;
   items.forEach((item) => {
     const rect = item.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return; // display:none (hidden/locked ayah)
     if (rect.bottom < 0 || rect.top > window.innerHeight) return;
     const dist = Math.abs(rect.top - viewportMid);
     if (dist < minDist) {
@@ -130,7 +139,7 @@ export async function fetchAllSurahs(): Promise<void> {
       if (mapped.length) {
         state.allSurahs = mapped;
         renderSurahList(state.allSurahs, openSurah);
-        showListView(saveVisibleAyahAsLastRead);
+        showListView();
         return;
       }
     }
@@ -139,7 +148,7 @@ export async function fetchAllSurahs(): Promise<void> {
   }
   state.allSurahs = buildLocalSurahList();
   renderSurahList(state.allSurahs, openSurah);
-  showListView(saveVisibleAyahAsLastRead);
+  showListView();
 }
 
 export function openSurah(surahNumber: number, meta: SurahListItem): void {
@@ -285,7 +294,7 @@ export async function fetchJuzAndShowCards(juzNumber: number): Promise<void> {
     state.currentJuzData = Array.from(map.values());
     renderJuzSurahList(state.currentJuzData, openJuzSurah);
     closeModal('modal-juz');
-    showListView(saveVisibleAyahAsLastRead);
+    showListView();
   } catch (e) {
     console.warn(e);
     showToast('Gagal memuat data juz.');
@@ -414,7 +423,7 @@ export function bindEvents(): void {
   qs('btn-reset-juz')?.addEventListener('click', resetJuzFilter);
   qs('search-input')?.addEventListener('input', debounce(applySearchAndFilter, 110));
   qs('search-clear')?.addEventListener('click', handleClearSearch);
-  qs('btn-back-main')?.addEventListener('click', () => showListView(saveVisibleAyahAsLastRead));
+  qs('btn-back-main')?.addEventListener('click', () => showListView());
   qs('btn-back-toggle')?.addEventListener('click', toggleBackButtonCollapse);
   qs('btn-prev-surah')?.addEventListener('click', () => navigateSurah(-1));
   qs('btn-next-surah')?.addEventListener('click', () => navigateSurah(1));
