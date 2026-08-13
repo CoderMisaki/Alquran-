@@ -3,14 +3,28 @@
  * which enforces the origin allowlist, a timeout and an optional abort signal.
  */
 
-import { ALLOWED_ORIGINS, SURAH_AYAH_LIMITS } from './constants.ts';
+import { ALLOWED_ORIGINS, MAX_API_ITEMS, MAX_RESPONSE_BYTES, SURAH_AYAH_LIMITS } from './constants.ts';
 import { indoSurahMeta } from './meta.ts';
 import { asPositiveInt, HAS_WINDOW, parseBoundedInt, validSurahNumber } from './utils.ts';
 import type { Ayah, ApiAyah, FallbackSurahFile, NormalizedAyah, SafeFetchOptions, SurahListItem } from './types.ts';
 
+/** Reads a Content-Length header defensively (missing/invalid -> null). */
+export function contentLengthOf(headers: { get(name: string): string | null } | null | undefined): number | null {
+  if (!headers) return null;
+  const raw = headers.get('content-length');
+  const n = Number(raw);
+  return raw != null && Number.isInteger(n) && n >= 0 ? n : null;
+}
+
+/** True when an advertised Content-Length exceeds the allowed response size. */
+export function exceedsResponseLimit(contentLength: number | null): boolean {
+  return contentLength != null && contentLength > MAX_RESPONSE_BYTES;
+}
+
 export async function safeFetchJson<T = unknown>(url: string, options: SafeFetchOptions = {}): Promise<T> {
   const { timeoutMs = 10000, signal = null } = options;
   const parsed = new URL(url, HAS_WINDOW && window.location ? window.location.origin : 'http://localhost');
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('Protokol tidak diizinkan');
   if (!ALLOWED_ORIGINS.has(parsed.origin)) throw new Error('URL tidak diizinkan');
 
   const controller = new AbortController();
@@ -30,6 +44,7 @@ export async function safeFetchJson<T = unknown>(url: string, options: SafeFetch
       referrerPolicy: 'no-referrer'
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (exceedsResponseLimit(contentLengthOf(response.headers))) throw new Error('Respons terlalu besar');
     return (await response.json()) as T;
   } catch (error) {
     if (error instanceof SyntaxError) throw new Error('JSON invalid');
@@ -47,10 +62,11 @@ export async function safeFetchJson<T = unknown>(url: string, options: SafeFetch
 /** Validates an untrusted API ayah array, dropping malformed entries. */
 export function validateApiAyahArray(
   input: unknown,
-  { maxArabicLength = 2000, maxTranslationLength = 4000 }: { maxArabicLength?: number; maxTranslationLength?: number } = {}
+  { maxArabicLength = 2000, maxTranslationLength = 4000, maxEntries = MAX_API_ITEMS }: { maxArabicLength?: number; maxTranslationLength?: number; maxEntries?: number } = {}
 ): Ayah[] {
   if (!Array.isArray(input)) return [];
-  return (input as ApiAyah[]).map((item) => {
+  const bounded = maxEntries > 0 && input.length > maxEntries ? input.slice(0, maxEntries) : input;
+  return (bounded as ApiAyah[]).map((item) => {
     if (!item || typeof item !== 'object') return null;
     const numberInSurah = parseBoundedInt(item.numberInSurah, 1, 286);
     const text = typeof item.text === 'string' && item.text.length <= maxArabicLength ? item.text : '';

@@ -6,7 +6,7 @@ import {
   parseFallbackSurahEntry,
   safeFetchJson
 } from './api.ts';
-import { API_BASE, FALLBACK_SURAH_DETAIL_BASE, STORAGE_KEYS, SURAH_AYAH_LIMITS } from './constants.ts';
+import { API_BASE, FALLBACK_SURAH_DETAIL_BASE, MAX_API_ITEMS, STORAGE_KEYS, SURAH_AYAH_LIMITS } from './constants.ts';
 import { setupContinueReadingSwipe } from './gestures.ts';
 import { indoSurahMeta } from './meta.ts';
 import {
@@ -124,7 +124,7 @@ interface SurahDetailResponse {
 export async function fetchAllSurahs(): Promise<void> {
   try {
     const payload = await safeFetchJson<SurahListResponse>(`${API_BASE}/surah`);
-    const list = Array.isArray(payload?.data) ? payload.data : null;
+    const list = Array.isArray(payload?.data) ? payload.data.slice(0, MAX_API_ITEMS) : null;
     if (list) {
       const mapped = list.map(mapApiSurah).filter((s): s is SurahListItem => s !== null);
       if (mapped.length) {
@@ -250,7 +250,7 @@ export async function fetchJuzAndShowCards(juzNumber: number): Promise<void> {
   if (!validJuz(juzNumber)) return;
   try {
     const res = await safeFetchJson<JuzApiResponse>(`${API_BASE}/juz/${juzNumber}/quran-uthmani`);
-    const ayahs = Array.isArray(res?.data?.ayahs) ? res.data.ayahs : [];
+    const ayahs = Array.isArray(res?.data?.ayahs) ? res.data.ayahs.slice(0, MAX_API_ITEMS) : [];
     const map = new Map<number, JuzSurahRecord>();
 
     ayahs.forEach((a) => {
