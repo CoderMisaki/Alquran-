@@ -19,18 +19,30 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "geolocation=(), microphone=(), camera=(), payment=(), usb=(), bluetooth=()"
+          "value": "geolocation=(), microphone=(), camera=(), payment=(), usb=(), bluetooth=(), autoplay=(), fullscreen=(), accelerometer=(), gyroscope=(), magnetometer=(), xr-spatial-tracking=()"
         },
         {
           "key": "X-Frame-Options",
           "value": "DENY"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
         }
       ]
     }
   ],
   "rewrites": [
     { "source": "/.env", "destination": "/404.html" },
-    { "source": "/.env.local", "destination": "/404.html" },
+    { "source": "/.env.*", "destination": "/404.html" },
     { "source": "/.vercel/(.*)", "destination": "/404.html" },
     { "source": "/node_modules/(.*)", "destination": "/404.html" },
     { "source": "/coverage/(.*)", "destination": "/404.html" },

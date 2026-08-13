@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { safeFetchJson, validateApiAyahArray } from '../src/api.ts';
+import { contentLengthOf, exceedsResponseLimit, safeFetchJson, validateApiAyahArray } from '../src/api.ts';
 import { sanitizeReadingPreferences, sanitizeLastReadPosition } from '../src/storage.ts';
 import { createTextElement } from '../src/utils.ts';
 
@@ -130,4 +130,48 @@ test('validateApiAyahArray handles non-array input', () => {
   assert.deepStrictEqual(validateApiAyahArray(undefined), []);
   assert.deepStrictEqual(validateApiAyahArray({}), []);
   assert.deepStrictEqual(validateApiAyahArray('not an array'), []);
+});
+
+test('validateApiAyahArray caps oversized arrays to bound rendering', () => {
+  const huge = Array.from({ length: 1000 }, () => ({ numberInSurah: 1, text: 'x', translation: 'y', juz: 1 }));
+  assert.strictEqual(validateApiAyahArray(huge).length, 300);
+});
+
+test('contentLengthOf parses the Content-Length header defensively', () => {
+  assert.strictEqual(contentLengthOf(new Headers({ 'Content-Length': '12345' })), 12345);
+  assert.strictEqual(contentLengthOf(new Headers({})), null);
+  assert.strictEqual(contentLengthOf(new Headers({ 'Content-Length': 'abc' })), null);
+  assert.strictEqual(contentLengthOf(null), null);
+  assert.strictEqual(contentLengthOf(undefined), null);
+});
+
+test('exceedsResponseLimit rejects oversized responses', () => {
+  assert.strictEqual(exceedsResponseLimit(8 * 1024 * 1024 + 1), true);
+  assert.strictEqual(exceedsResponseLimit(8 * 1024 * 1024), false);
+  assert.strictEqual(exceedsResponseLimit(null), false);
+});
+
+test('index.html and 404.html carry a strict meta CSP for every host', () => {
+  for (const file of ['index.html', '404.html']) {
+    const html = read(file);
+    const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/i)?.[1];
+    assert.ok(csp, `${file} is missing the meta CSP`);
+    assert.match(csp, /default-src 'self'/);
+    assert.match(csp, /script-src 'self'/);
+    assert.match(csp, /object-src 'none'/);
+    assert.match(csp, /base-uri 'self'/);
+    assert.doesNotMatch(csp, /unsafe-inline/, `${file} meta CSP must not allow unsafe-inline`);
+    assert.doesNotMatch(csp, /unsafe-eval/, `${file} meta CSP must not allow unsafe-eval`);
+    assert.doesNotMatch(csp, /upgrade-insecure-requests/, `${file} meta CSP must not break the http dev server`);
+  }
+});
+
+test('vercel.json hardens transport and cross-origin isolation headers', () => {
+  const vercel = read('vercel.json');
+  assert.match(vercel, /"key": "Strict-Transport-Security"/);
+  assert.match(vercel, /"key": "Cross-Origin-Opener-Policy"/);
+  assert.match(vercel, /"key": "Cross-Origin-Resource-Policy"/);
+  assert.match(vercel, /autoplay=\(\)/);
+  assert.match(vercel, /fullscreen=\(\)/);
+  assert.match(vercel, /"\/\.env\.\*"/);
 });

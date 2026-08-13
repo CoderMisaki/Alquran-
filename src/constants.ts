@@ -9,6 +9,16 @@ export const ALLOWED_ORIGINS: ReadonlySet<string> = new Set([
   'https://raw.githubusercontent.com'
 ]);
 
+/**
+ * Hard caps applied to untrusted API responses (defense against
+ * oversized/broken responses hanging the browser).
+ * - Longest surah has 286 ayahs, so 300 entries covers every legit payload.
+ * - Response bodies larger than 8 MB are rejected up front when the
+ *   server advertises a Content-Length.
+ */
+export const MAX_API_ITEMS = 300;
+export const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+
 /** Number of ayahs per surah (1..114), used to validate stored positions. */
 export const SURAH_AYAH_LIMITS: Readonly<Record<number, number>> = Object.freeze({
   1: 7, 2: 286, 3: 200, 4: 176, 5: 120, 6: 165, 7: 206, 8: 75, 9: 129, 10: 109,
