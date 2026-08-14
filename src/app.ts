@@ -166,6 +166,12 @@ export async function fetchSurahDetail(surahNumber: unknown, meta: SurahListItem
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
 
+  // Sembunyikan daftar surah utama & tampilkan loader / detail secara instan
+  showLoader(true);
+  document.getElementById('view-list')?.classList.add('hidden');
+  document.getElementById('view-detail')?.classList.remove('hidden');
+  document.getElementById('ayah-list')?.replaceChildren();
+
   const previousSurah = Number(safeGetStorage(STORAGE_KEYS.lastReadSurah));
   safeSetStorage(STORAGE_KEYS.lastReadSurah, safeSurahNum);
   if (previousSurah !== safeSurahNum) {
@@ -188,7 +194,6 @@ export async function fetchSurahDetail(surahNumber: unknown, meta: SurahListItem
     return;
   }
 
-  showLoader(true);
   const controller = new AbortController();
   setCurrentSurahAbortController(controller);
   const signal = controller.signal;
@@ -220,6 +225,7 @@ export async function fetchSurahDetail(surahNumber: unknown, meta: SurahListItem
       showLoader(false);
       console.warn('Fallback fetch failed', fallbackErr);
       showToast('Gagal memuat detail surah.');
+      showListView();
     }
   }
 }
