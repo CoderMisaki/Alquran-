@@ -162,6 +162,10 @@ export async function fetchSurahDetail(surahNumber: unknown, meta: SurahListItem
     return;
   }
 
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+
   const previousSurah = Number(safeGetStorage(STORAGE_KEYS.lastReadSurah));
   safeSetStorage(STORAGE_KEYS.lastReadSurah, safeSurahNum);
   if (previousSurah !== safeSurahNum) {
@@ -302,6 +306,10 @@ export async function fetchJuzAndShowCards(juzNumber: number): Promise<void> {
 }
 
 export function openJuzSurah(record: JuzSurahRecord): void {
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+
   state.currentOpenedSurah = record.meta.number;
   state.cachedAyahItems = null;
   resetLockState();

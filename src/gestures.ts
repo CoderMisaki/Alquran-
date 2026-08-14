@@ -14,6 +14,7 @@ export interface SwipePointerEvent {
 interface SwipeBannerStyle {
   transform: string;
   opacity: string;
+  transition: string;
   setProperty(key: string, value: string): void;
   removeProperty(key: string): void;
 }
@@ -60,11 +61,16 @@ export function setupContinueReadingSwipe(onResume: () => void = () => {}): void
 
   const renderShift = () => {
     frameId = null;
-    currentShift = Math.max(-SWIPE_LIMIT, Math.min(0, pendingShift));
-    const ratio = Math.abs(currentShift) / SWIPE_LIMIT;
-    banner.style.transform = `translate3d(${currentShift}px, 0, 0)`;
-    banner.style.opacity = String(1 - ratio * 0.28);
-    banner.style.setProperty('--swipe-ratio', ratio.toFixed(3));
+    currentShift = pendingShift; // No clamping
+
+    // Calculate fade progress
+    const fadeProgress = Math.min(Math.abs(currentShift) / SWIPE_LIMIT, 1);
+    const opacity = Math.max(0, 1 - (fadeProgress * 0.85));
+    const scale = Math.max(0.92, 1 - (fadeProgress * 0.08));
+
+    banner.style.transform = `translate3d(${currentShift}px, 0, 0) scale(${scale})`;
+    banner.style.opacity = opacity.toString();
+    banner.style.setProperty('--swipe-ratio', fadeProgress.toString());
   };
 
   const scheduleShift = (shift: number) => {
@@ -84,25 +90,36 @@ export function setupContinueReadingSwipe(onResume: () => void = () => {}): void
     banner.classList.remove('cr-swiping', 'cr-swipe-out-left');
     banner.classList.add('cr-snap-back');
     pendingShift = 0;
-    renderShift();
+
+    banner.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    banner.style.opacity = '1';
+    banner.style.setProperty('--swipe-ratio', '0');
+
     window.setTimeout(() => {
       banner.classList.remove('cr-snap-back');
       resetInlineStyles();
     }, 260);
   };
 
-  const dismiss = () => {
+  const dismiss = (direction = -1) => {
     safeRemoveStorage(STORAGE_KEYS.lastReadSurah);
     safeRemoveStorage(STORAGE_KEYS.lastReadAyah);
     safeRemoveStorage(STORAGE_KEYS.lastReadJuz);
-    banner.classList.remove('cr-swiping', 'cr-snap-back');
-    resetInlineStyles();
-    banner.classList.add('cr-swipe-out-left');
+
+    banner.classList.remove('cr-swiping', 'cr-snap-back', 'is-pressed');
+    banner.style.removeProperty('--swipe-ratio');
+
+    banner.style.transition = 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease';
+    banner.style.transform = `translate3d(${direction * 100}%, 0, 0) scale(0.9)`;
+    banner.style.opacity = '0';
+
     window.setTimeout(() => {
       banner.classList.add('hidden');
-      banner.classList.remove('cr-swipe-out-left');
-      resetInlineStyles();
-    }, 320);
+      banner.style.transform = '';
+      banner.style.opacity = '';
+      banner.style.transition = '';
+      banner.style.removeProperty('--swipe-ratio');
+    }, 300);
   };
 
   banner.addEventListener('pointerdown', (event) => {
@@ -128,7 +145,7 @@ export function setupContinueReadingSwipe(onResume: () => void = () => {}): void
     }
     if (gesture !== 'horizontal') return;
     didSwipe = didSwipe || Math.abs(deltaX) >= MOVE_THRESHOLD;
-    scheduleShift(Math.min(0, deltaX));
+    scheduleShift(deltaX); // Unconstrained
   });
 
   const finishGesture = (event: SwipePointerEvent, cancelled = false) => {
@@ -137,7 +154,9 @@ export function setupContinueReadingSwipe(onResume: () => void = () => {}): void
     pointerId = null;
     flushShift();
     banner.classList.remove('cr-swiping');
-    if (!cancelled && gesture === 'horizontal' && Math.abs(currentShift) >= SWIPE_LIMIT * CLOSE_THRESHOLD) dismiss();
+    if (!cancelled && gesture === 'horizontal' && Math.abs(currentShift) >= SWIPE_LIMIT * CLOSE_THRESHOLD) {
+      dismiss(currentShift > 0 ? 1 : -1);
+    }
     else if (gesture === 'horizontal') snapBack();
     gesture = null;
   };
